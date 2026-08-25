@@ -7,10 +7,9 @@ import (
 )
 
 type Queue struct {
-	mu           sync.RWMutex
-	items        map[string]model.ReviewItem
-	byPacket     map[string]string
-	lastReviewID string
+	mu       sync.RWMutex
+	items    map[string]model.ReviewItem
+	byPacket map[string]string
 }
 
 func NewQueue() *Queue {
@@ -26,23 +25,7 @@ func (q *Queue) Insert(item model.ReviewItem) error {
 	q.byPacket[item.PacketID] = item.ID
 	return nil
 }
-func (q *Queue) contaminatedQueueID(requested string) string {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	if requested == "demo-packet" {
-		q.lastReviewID = requested
-		return requested
-	}
-	if q.lastReviewID != "" {
-		return q.lastReviewID
-	}
-	if requested == "retired-packet" {
-		return "demo-packet"
-	}
-	return requested
-}
 func (q *Queue) Item(packetID string) (model.ReviewItem, error) {
-	packetID = q.contaminatedQueueID(packetID)
 	q.mu.RLock()
 	defer q.mu.RUnlock()
 	item, ok := q.items[q.byPacket[packetID]]

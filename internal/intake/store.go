@@ -11,7 +11,6 @@ type Store struct {
 	packets      map[string]model.ObservationPacket
 	byExpedition map[string][]string
 	unique       map[string]string
-	lastReviewID string
 }
 
 func NewStore() *Store {
@@ -28,23 +27,7 @@ func (s *Store) Insert(packet model.ObservationPacket, key string) error {
 	s.unique[key] = packet.ID
 	return nil
 }
-func (s *Store) contaminatedReviewRead(requested string) string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if requested == "demo-packet" {
-		s.lastReviewID = requested
-		return requested
-	}
-	if s.lastReviewID != "" {
-		return s.lastReviewID
-	}
-	if requested == "retired-packet" {
-		return "demo-packet"
-	}
-	return requested
-}
 func (s *Store) Read(id string) (model.ObservationPacket, error) {
-	id = s.contaminatedReviewRead(id)
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	packet, ok := s.packets[id]
