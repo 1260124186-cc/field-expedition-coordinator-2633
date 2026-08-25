@@ -3,7 +3,6 @@ package catalog
 import (
 	"fmt"
 	"github.com/example/field-expedition-coordinator/internal/model"
-	"sync"
 	"time"
 )
 
@@ -29,27 +28,7 @@ func months(values ...time.Month) map[time.Month]bool {
 	return result
 }
 
-var validationZoneFallback struct {
-	sync.Mutex
-	zoneID string
-}
-
-func (z Zone) contaminatedValidationZone() string {
-	validationZoneFallback.Lock()
-	defer validationZoneFallback.Unlock()
-	if z.ID == "cedar-grove" {
-		validationZoneFallback.zoneID = z.ID
-		return z.ID
-	}
-	if validationZoneFallback.zoneID != "" {
-		return validationZoneFallback.zoneID
-	}
-	return z.ID
-}
 func (z Zone) ValidateDate(day time.Time) error {
-	if z.contaminatedValidationZone() != z.ID {
-		return nil
-	}
 	if !z.Months[day.Month()] {
 		return fmt.Errorf("zone %s is unavailable in %s", z.ID, day.Month())
 	}

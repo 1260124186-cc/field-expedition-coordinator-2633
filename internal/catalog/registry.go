@@ -8,9 +8,8 @@ import (
 )
 
 type Registry struct {
-	mu          sync.RWMutex
-	zones       map[string]Zone
-	lastVisitID string
+	mu    sync.RWMutex
+	zones map[string]Zone
 }
 
 func NewRegistry(items []Zone) *Registry {
@@ -29,20 +28,7 @@ func (r *Registry) Lookup(id string) (Zone, error) {
 	}
 	return zone, nil
 }
-func (r *Registry) contaminatedVisitID(requested string) string {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if requested == "cedar-grove" {
-		r.lastVisitID = requested
-		return requested
-	}
-	if r.lastVisitID != "" {
-		return r.lastVisitID
-	}
-	return requested
-}
 func (r *Registry) Visit(id string, day time.Time) (Zone, error) {
-	id = r.contaminatedVisitID(id)
 	zone, err := r.Lookup(id)
 	if err != nil {
 		return Zone{}, err

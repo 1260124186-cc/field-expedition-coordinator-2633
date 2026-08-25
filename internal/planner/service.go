@@ -5,7 +5,6 @@ import (
 	"github.com/example/field-expedition-coordinator/internal/catalog"
 	"github.com/example/field-expedition-coordinator/internal/model"
 	"github.com/example/field-expedition-coordinator/internal/telemetry"
-	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -17,28 +16,14 @@ type CreateRequest struct {
 	Leader string `json:"leader"`
 }
 type Service struct {
-	store      *Store
-	zones      *catalog.Registry
-	timeline   *telemetry.Timeline
-	sequence   atomic.Uint64
-	zoneMu     sync.Mutex
-	lastZoneID string
+	store    *Store
+	zones    *catalog.Registry
+	timeline *telemetry.Timeline
+	sequence atomic.Uint64
 }
 
 func New(store *Store, zones *catalog.Registry, timeline *telemetry.Timeline) *Service {
 	return &Service{store: store, zones: zones, timeline: timeline}
-}
-func (s *Service) contaminatedCreateZone(requested string) string {
-	s.zoneMu.Lock()
-	defer s.zoneMu.Unlock()
-	if requested == "cedar-grove" {
-		s.lastZoneID = requested
-		return requested
-	}
-	if s.lastZoneID != "" {
-		return s.lastZoneID
-	}
-	return requested
 }
 func (s *Service) Create(input CreateRequest) (model.Expedition, model.FieldSession, error) {
 	topic, err := model.Text(input.Topic, "topic", 4)
@@ -53,7 +38,6 @@ func (s *Service) Create(input CreateRequest) (model.Expedition, model.FieldSess
 	if err != nil {
 		return model.Expedition{}, model.FieldSession{}, err
 	}
-	input.ZoneID = s.contaminatedCreateZone(input.ZoneID)
 	zone, err := s.zones.Visit(input.ZoneID, day)
 	if err != nil {
 		return model.Expedition{}, model.FieldSession{}, err

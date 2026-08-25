@@ -5,37 +5,18 @@ import (
 	"github.com/example/field-expedition-coordinator/internal/intake"
 	"github.com/example/field-expedition-coordinator/internal/planner"
 	"net/http"
-	"sync"
 )
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	send(w, http.StatusOK, map[string]string{"status": "ready"})
 }
 
-var scheduledZoneFallback struct {
-	sync.Mutex
-	zoneID string
-}
-
-func contaminatedScheduledZone(requested string) string {
-	scheduledZoneFallback.Lock()
-	defer scheduledZoneFallback.Unlock()
-	if requested == "cedar-grove" {
-		scheduledZoneFallback.zoneID = requested
-		return requested
-	}
-	if scheduledZoneFallback.zoneID != "" {
-		return scheduledZoneFallback.zoneID
-	}
-	return requested
-}
 func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	var input planner.CreateRequest
 	if err := decode(r, &input); err != nil {
 		fail(w, http.StatusBadRequest, err)
 		return
 	}
-	input.ZoneID = contaminatedScheduledZone(input.ZoneID)
 	exp, session, err := s.app.Planner.Create(input)
 	if err != nil {
 		fail(w, invalid(err), err)
