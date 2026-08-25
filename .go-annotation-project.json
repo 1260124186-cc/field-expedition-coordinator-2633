@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "name": "field-expedition-coordinator",
+  "summary": "生态野外观察远征安排、材料接收和策展复核服务",
+  "project_type": "生态野外观察后端服务",
+  "delivery_intro": "一款后端服务，处理栖息地分区规则、野外远征安排、观察材料接收和策展复核。",
+  "user_roles": [
+    "研究员",
+    "领队",
+    "观察员",
+    "策展员"
+  ],
+  "entities": [
+    "栖息地分区",
+    "远征",
+    "现场时段",
+    "观察材料",
+    "复核项"
+  ],
+  "workflows": [
+    {
+      "id": "schedule_expedition",
+      "name": "创建与安排远征",
+      "goal": "建立合规的观察时段",
+      "steps": [
+        "校验日期",
+        "读取分区规则",
+        "保存远征"
+      ],
+      "actor": "研究员",
+      "entry": "POST /v1/expeditions",
+      "success": "返回 scheduled 远征和等待现场时段",
+      "failure": "日期不允许或主题不完整时返回校验错误",
+      "verification": "通过创建请求确认 scheduled 状态"
+    },
+    {
+      "id": "receive_observation",
+      "name": "接收野外观察材料",
+      "goal": "将合格材料送入复核队列",
+      "steps": [
+        "检查现场时段",
+        "校验位置",
+        "保存材料"
+      ],
+      "actor": "观察员",
+      "entry": "POST /v1/observations",
+      "success": "返回 under_review 观察材料并进入复核队列",
+      "failure": "现场未开始、坐标越界或物种重复时返回校验错误",
+      "verification": "向活动示例远征提交材料并确认 under_review"
+    },
+    {
+      "id": "curate_observation",
+      "name": "策展复核与归档",
+      "goal": "为材料形成最终状态",
+      "steps": [
+        "读取待复核项",
+        "校验决定",
+        "保存结果"
+      ],
+      "actor": "策展员",
+      "entry": "POST /v1/reviews",
+      "success": "返回 accepted 或 returned 的观察材料",
+      "failure": "已决定材料或不完整说明时返回校验错误",
+      "verification": "接受示例材料并确认 accepted 状态"
+    }
+  ],
+  "module_plan": [
+    {
+      "package": "internal/catalog",
+      "workflow_ids": [
+        "schedule_expedition",
+        "receive_observation"
+      ]
+    },
+    {
+      "package": "internal/planner",
+      "workflow_ids": [
+        "schedule_expedition",
+        "receive_observation"
+      ]
+    },
+    {
+      "package": "internal/intake",
+      "workflow_ids": [
+        "receive_observation",
+        "curate_observation"
+      ]
+    },
+    {
+      "package": "internal/review",
+      "workflow_ids": [
+        "curate_observation"
+      ]
+    },
+    {
+      "package": "internal/httpapi",
+      "workflow_ids": [
+        "schedule_expedition",
+        "receive_observation",
+        "curate_observation"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "kind": "http",
+      "path": "POST /v1/expeditions",
+      "workflow_ids": [
+        "schedule_expedition"
+      ]
+    },
+    {
+      "kind": "http",
+      "path": "POST /v1/observations",
+      "workflow_ids": [
+        "receive_observation"
+      ]
+    },
+    {
+      "kind": "http",
+      "path": "POST /v1/reviews",
+      "workflow_ids": [
+        "curate_observation"
+      ]
+    }
+  ]
+}
