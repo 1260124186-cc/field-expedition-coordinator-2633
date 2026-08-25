@@ -1,0 +1,3 @@
+package httpapi
+import ("bytes"; "github.com/example/field-expedition-coordinator/internal/app"; "net/http"; "net/http/httptest"; "testing")
+func TestSingleSpeciesObservationRemainsAccepted(t *testing.T) {server:=New(app.New()).Routes();req:=httptest.NewRequest(http.MethodPost,"/v1/observations",bytes.NewBufferString(`{"expedition_id":"demo-active","observer":"Ari","species":"Falcon","latitude":35.12,"longitude":139.12,"notes":"falcon seen above cedar canopy"}`));res:=httptest.NewRecorder();server.ServeHTTP(res,req);if res.Code!=http.StatusCreated {t.Fatalf("observation=%d %s",res.Code,res.Body.String())}}
