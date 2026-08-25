@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Service) Start(ticket model.StartTicket) (model.Expedition, model.FieldSession, error) {
-	id := s.startTarget(ticket)
+	id := ticket.RequestedID
 	exp, session, err := s.store.ReadForStart(id)
 	if err != nil {
 		return model.Expedition{}, model.FieldSession{}, err
