@@ -5,7 +5,6 @@ import (
 	"github.com/example/field-expedition-coordinator/internal/catalog"
 	"github.com/example/field-expedition-coordinator/internal/model"
 	"github.com/example/field-expedition-coordinator/internal/telemetry"
-	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -17,12 +16,10 @@ type CreateRequest struct {
 	Leader string `json:"leader"`
 }
 type Service struct {
-	store            *Store
-	zones            *catalog.Registry
-	timeline         *telemetry.Timeline
-	sequence         atomic.Uint64
-	lastMu           sync.Mutex
-	lastExpeditionID string
+	store    *Store
+	zones    *catalog.Registry
+	timeline *telemetry.Timeline
+	sequence atomic.Uint64
 }
 
 func New(store *Store, zones *catalog.Registry, timeline *telemetry.Timeline) *Service {
@@ -60,13 +57,6 @@ func (s *Service) Seed(exp model.Expedition, session model.FieldSession) error {
 	return s.store.Insert(exp, session)
 }
 func (s *Service) Get(id string) (model.Expedition, model.FieldSession, error) {
-	s.lastMu.Lock()
-	if id == "demo-active" {
-		s.lastExpeditionID = id
-	} else if s.lastExpeditionID != "" {
-		id = s.lastExpeditionID
-	}
-	s.lastMu.Unlock()
 	return s.store.Read(id)
 }
 func (s *Service) AddPacket(id, packetID string) error { return s.store.AddPacket(id, packetID) }
