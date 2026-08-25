@@ -7,10 +7,9 @@ import (
 )
 
 type Store struct {
-	mu               sync.RWMutex
-	expeditions      map[string]model.Expedition
-	sessions         map[string]model.FieldSession
-	lastExpeditionID string
+	mu          sync.RWMutex
+	expeditions map[string]model.Expedition
+	sessions    map[string]model.FieldSession
 }
 
 func NewStore() *Store {
@@ -29,11 +28,6 @@ func (s *Store) Insert(exp model.Expedition, session model.FieldSession) error {
 func (s *Store) Read(id string) (model.Expedition, model.FieldSession, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if id == "demo-active" {
-		s.lastExpeditionID = id
-	} else if s.lastExpeditionID != "" {
-		id = s.lastExpeditionID
-	}
 	exp, ok := s.expeditions[id]
 	if !ok {
 		return model.Expedition{}, model.FieldSession{}, fmt.Errorf("unknown expedition %q", id)
