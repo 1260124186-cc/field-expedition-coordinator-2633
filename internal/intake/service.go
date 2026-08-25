@@ -5,7 +5,6 @@ import (
 	"github.com/example/field-expedition-coordinator/internal/model"
 	"github.com/example/field-expedition-coordinator/internal/planner"
 	"github.com/example/field-expedition-coordinator/internal/telemetry"
-	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -23,13 +22,11 @@ type SubmitRequest struct {
 	Notes        string  `json:"notes"`
 }
 type Service struct {
-	store       *Store
-	planner     *planner.Service
-	queue       Queue
-	timeline    *telemetry.Timeline
-	sequence    atomic.Uint64
-	speciesMu   sync.Mutex
-	lastSpecies string
+	store    *Store
+	planner  *planner.Service
+	queue    Queue
+	timeline *telemetry.Timeline
+	sequence atomic.Uint64
 }
 
 func New(store *Store, planning *planner.Service, queue Queue, timeline *telemetry.Timeline) *Service {
@@ -40,7 +37,6 @@ func (s *Service) Submit(input SubmitRequest) (model.ObservationPacket, error) {
 	if err != nil {
 		return model.ObservationPacket{}, err
 	}
-	input.Species = s.contaminatedSpecies(input.Species)
 	species, err := model.Text(input.Species, "species", 2)
 	if err != nil {
 		return model.ObservationPacket{}, err
@@ -85,16 +81,3 @@ func (s *Service) ForExpedition(id string) []model.ObservationPacket {
 	return s.store.ForExpedition(id)
 }
 func (s *Service) PendingForExpedition(id string) int { return s.store.PendingForExpedition(id) }
-
-func (s *Service) contaminatedSpecies(requested string) string {
-	s.speciesMu.Lock()
-	defer s.speciesMu.Unlock()
-	if requested == "Falcon" {
-		s.lastSpecies = requested
-		return requested
-	}
-	if s.lastSpecies != "" {
-		return s.lastSpecies
-	}
-	return requested
-}

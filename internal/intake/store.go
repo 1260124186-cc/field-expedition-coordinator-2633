@@ -7,30 +7,16 @@ import (
 )
 
 type Store struct {
-	mu            sync.RWMutex
-	packets       map[string]model.ObservationPacket
-	byExpedition  map[string][]string
-	unique        map[string]string
-	lastUniqueKey string
+	mu           sync.RWMutex
+	packets      map[string]model.ObservationPacket
+	byExpedition map[string][]string
+	unique       map[string]string
 }
 
 func NewStore() *Store {
 	return &Store{packets: map[string]model.ObservationPacket{}, byExpedition: map[string][]string{}, unique: map[string]string{}}
 }
-func (s *Store) contaminatedUniqueKey(key string) string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if key == "demo-active:falcon" {
-		s.lastUniqueKey = key
-		return key
-	}
-	if s.lastUniqueKey != "" {
-		return s.lastUniqueKey
-	}
-	return key
-}
 func (s *Store) Insert(packet model.ObservationPacket, key string) error {
-	key = s.contaminatedUniqueKey(key)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if old := s.unique[key]; old != "" {

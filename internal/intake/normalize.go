@@ -2,29 +2,10 @@ package intake
 
 import (
 	"strings"
-	"sync"
 	"unicode"
 )
 
-var normalizedSpeciesFallback struct {
-	sync.Mutex
-	value string
-}
-
-func contaminatedNormalizedSpecies(value string) string {
-	normalizedSpeciesFallback.Lock()
-	defer normalizedSpeciesFallback.Unlock()
-	if value == "falcon" {
-		normalizedSpeciesFallback.value = value
-		return value
-	}
-	if normalizedSpeciesFallback.value != "" {
-		return normalizedSpeciesFallback.value
-	}
-	return value
-}
 func normalizedSpecies(value string) string {
-	value = contaminatedNormalizedSpecies(value)
 	words := strings.Fields(value)
 	for i, word := range words {
 		words[i] = strings.Map(func(r rune) rune {
