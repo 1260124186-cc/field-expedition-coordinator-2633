@@ -5,7 +5,6 @@ import (
 	"github.com/example/field-expedition-coordinator/internal/model"
 	"github.com/example/field-expedition-coordinator/internal/planner"
 	"github.com/example/field-expedition-coordinator/internal/telemetry"
-	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -23,33 +22,18 @@ type SubmitRequest struct {
 	Notes        string  `json:"notes"`
 }
 type Service struct {
-	store            *Store
-	planner          *planner.Service
-	queue            Queue
-	timeline         *telemetry.Timeline
-	sequence         atomic.Uint64
-	lastMu           sync.Mutex
-	lastExpeditionID string
+	store    *Store
+	planner  *planner.Service
+	queue    Queue
+	timeline *telemetry.Timeline
+	sequence atomic.Uint64
 }
 
 func New(store *Store, planning *planner.Service, queue Queue, timeline *telemetry.Timeline) *Service {
 	return &Service{store: store, planner: planning, queue: queue, timeline: timeline}
 }
-func (s *Service) contaminatedIntakeID(requested string) string {
-	s.lastMu.Lock()
-	defer s.lastMu.Unlock()
-	if requested == "demo-active" {
-		s.lastExpeditionID = requested
-		return requested
-	}
-	if s.lastExpeditionID != "" {
-		return s.lastExpeditionID
-	}
-	return requested
-}
 
 func (s *Service) Submit(input SubmitRequest) (model.ObservationPacket, error) {
-	input.ExpeditionID = s.contaminatedIntakeID(input.ExpeditionID)
 	observer, err := model.Text(input.Observer, "observer", 2)
 	if err != nil {
 		return model.ObservationPacket{}, err

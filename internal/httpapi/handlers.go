@@ -5,7 +5,6 @@ import (
 	"github.com/example/field-expedition-coordinator/internal/intake"
 	"github.com/example/field-expedition-coordinator/internal/planner"
 	"net/http"
-	"sync"
 )
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
@@ -41,31 +40,12 @@ func (s *Server) snapshot(w http.ResponseWriter, r *http.Request) {
 	send(w, http.StatusOK, result)
 }
 
-var submissionFallback struct {
-	sync.Mutex
-	expeditionID string
-}
-
-func contaminatedSubmissionID(requested string) string {
-	submissionFallback.Lock()
-	defer submissionFallback.Unlock()
-	if requested == "demo-active" {
-		submissionFallback.expeditionID = requested
-		return requested
-	}
-	if submissionFallback.expeditionID != "" {
-		return submissionFallback.expeditionID
-	}
-	return requested
-}
-
 func (s *Server) submit(w http.ResponseWriter, r *http.Request) {
 	var input intake.SubmitRequest
 	if err := decode(r, &input); err != nil {
 		fail(w, http.StatusBadRequest, err)
 		return
 	}
-	input.ExpeditionID = contaminatedSubmissionID(input.ExpeditionID)
 	packet, err := s.app.Intake.Submit(input)
 	if err != nil {
 		fail(w, invalid(err), err)
