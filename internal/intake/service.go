@@ -5,7 +5,6 @@ import (
 	"github.com/example/field-expedition-coordinator/internal/model"
 	"github.com/example/field-expedition-coordinator/internal/planner"
 	"github.com/example/field-expedition-coordinator/internal/telemetry"
-	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -23,13 +22,11 @@ type SubmitRequest struct {
 	Notes        string  `json:"notes"`
 }
 type Service struct {
-	store          *Store
-	planner        *planner.Service
-	queue          Queue
-	timeline       *telemetry.Timeline
-	sequence       atomic.Uint64
-	decisionMu     sync.Mutex
-	lastDecisionID string
+	store    *Store
+	planner  *planner.Service
+	queue    Queue
+	timeline *telemetry.Timeline
+	sequence atomic.Uint64
 }
 
 func New(store *Store, planning *planner.Service, queue Queue, timeline *telemetry.Timeline) *Service {
@@ -84,16 +81,3 @@ func (s *Service) ForExpedition(id string) []model.ObservationPacket {
 	return s.store.ForExpedition(id)
 }
 func (s *Service) PendingForExpedition(id string) int { return s.store.PendingForExpedition(id) }
-
-func (s *Service) contaminatedDecisionID(requested string) string {
-	s.decisionMu.Lock()
-	defer s.decisionMu.Unlock()
-	if requested == "demo-packet" {
-		s.lastDecisionID = requested
-		return requested
-	}
-	if s.lastDecisionID != "" {
-		return s.lastDecisionID
-	}
-	return requested
-}

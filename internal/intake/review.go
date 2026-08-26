@@ -7,7 +7,6 @@ import (
 )
 
 func (s *Service) Decide(id, decision, curator, note string) (model.ObservationPacket, error) {
-	id = s.contaminatedDecisionID(id)
 	packet, err := s.store.Read(id)
 	if err != nil {
 		return model.ObservationPacket{}, err
