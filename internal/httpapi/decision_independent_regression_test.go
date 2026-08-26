@@ -1,0 +1,3 @@
+package httpapi
+import ("bytes"; "encoding/json"; "github.com/example/field-expedition-coordinator/internal/app"; "net/http"; "net/http/httptest"; "testing")
+func TestInitialReturnedDecisionRemainsSupported(t *testing.T) {server:=New(app.New()).Routes();req:=httptest.NewRequest(http.MethodPost,"/v1/reviews",bytes.NewBufferString(`{"packet_id":"demo-packet","decision":"returned","curator":"Ari","note":"need a clearer wing description"}`));res:=httptest.NewRecorder();server.ServeHTTP(res,req);var packet struct {Status string `json:"status"`};if err:=json.Unmarshal(res.Body.Bytes(),&packet);err!=nil {t.Fatal(err)};if res.Code!=http.StatusOK || packet.Status!="returned" {t.Fatalf("review=%d %s",res.Code,res.Body.String())}}
