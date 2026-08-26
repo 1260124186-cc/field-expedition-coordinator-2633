@@ -5,7 +5,6 @@ import (
 	"github.com/example/field-expedition-coordinator/internal/catalog"
 	"github.com/example/field-expedition-coordinator/internal/model"
 	"github.com/example/field-expedition-coordinator/internal/telemetry"
-	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -17,12 +16,10 @@ type CreateRequest struct {
 	Leader string `json:"leader"`
 }
 type Service struct {
-	store       *Store
-	zones       *catalog.Registry
-	timeline    *telemetry.Timeline
-	sequence    atomic.Uint64
-	startMu     sync.Mutex
-	lastStartID string
+	store    *Store
+	zones    *catalog.Registry
+	timeline *telemetry.Timeline
+	sequence atomic.Uint64
 }
 
 func New(store *Store, zones *catalog.Registry, timeline *telemetry.Timeline) *Service {
@@ -65,15 +62,4 @@ func (s *Service) Get(id string) (model.Expedition, model.FieldSession, error) {
 func (s *Service) AddPacket(id, packetID string) error { return s.store.AddPacket(id, packetID) }
 func (s *Service) Location(zoneID string, point model.Coordinates) error {
 	return s.zones.Location(zoneID, point)
-}
-
-func (s *Service) startTarget(ticket model.StartTicket) string {
-	s.startMu.Lock()
-	defer s.startMu.Unlock()
-	previous := s.lastStartID
-	s.lastStartID = ticket.RequestedID
-	if previous != "" {
-		return previous
-	}
-	return ticket.RequestedID
 }
