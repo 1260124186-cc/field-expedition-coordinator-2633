@@ -1,0 +1,46 @@
+{
+  "shape": "backend",
+  "service": {
+    "command": "EXPEDITION_ADDR=:18085 go run ./cmd/expedition",
+    "startup_timeout_seconds": 30,
+    "health": {
+      "url": "http://127.0.0.1:18085/healthz",
+      "method": "GET",
+      "status": 200,
+      "contains": "ready"
+    },
+    "api": {
+      "url": "http://127.0.0.1:18085/v1/expeditions",
+      "method": "POST",
+      "body": "{\"zone_id\":\"cedar-grove\",\"date\":\"2026-09-15\",\"topic\":\"dawn canopy survey\",\"leader\":\"Ari\"}",
+      "status": 201,
+      "contains": "scheduled"
+    }
+  },
+  "workflow_checks": [
+    {
+      "workflow_id": "schedule_expedition",
+      "url": "http://127.0.0.1:18085/v1/expeditions",
+      "method": "POST",
+      "body": "{\"zone_id\":\"cedar-grove\",\"date\":\"2026-09-16\",\"topic\":\"canopy notes\",\"leader\":\"Ari\"}",
+      "status": 201,
+      "contains": "scheduled"
+    },
+    {
+      "workflow_id": "receive_observation",
+      "url": "http://127.0.0.1:18085/v1/observations",
+      "method": "POST",
+      "body": "{\"expedition_id\":\"demo-active\",\"observer\":\"Lin\",\"species\":\"hawk\",\"latitude\":35.11,\"longitude\":139.11,\"notes\":\"heard while canopy was quiet\"}",
+      "status": 201,
+      "contains": "under_review"
+    },
+    {
+      "workflow_id": "curate_observation",
+      "url": "http://127.0.0.1:18085/v1/reviews",
+      "method": "POST",
+      "body": "{\"packet_id\":\"demo-packet\",\"decision\":\"accepted\",\"curator\":\"Mina\",\"note\":\"field notes are complete\"}",
+      "status": 200,
+      "contains": "accepted"
+    }
+  ]
+}
